@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darts 501 Scorer</title>
+<style>
+:root{--bg:#10151d;--panel:#1b2430;--panel2:#222e3c;--text:#f4f7fb;--muted:#aab6c5;--accent:#38d39f;--red:#ff6678;--gold:#f4c96b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#202d3c,#10151d 58%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:24px}
+main{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+h1{font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:-1px}.sub{color:var(--muted);margin-top:4px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--panel2);color:var(--text);cursor:pointer;font-weight:650}button:hover{filter:brightness(1.15)}button:disabled{opacity:.35;cursor:not-allowed}
+.primary{background:var(--accent);color:#092017}.danger{background:#512b36;color:#ffdce1}.ghost{background:transparent;border:1px solid #465466}
+.card{background:rgba(27,36,48,.94);border:1px solid #344253;border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #465466;background:#111a24;color:var(--text)}
+.player-names{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.hidden{display:none!important}.board{display:grid;grid-template-columns:1.3fr .7fr;gap:18px;margin-top:18px}
+.scoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.player{background:#141d27;border:1px solid #344253;border-radius:14px;padding:16px;position:relative}
+.player.active{border:2px solid var(--accent);box-shadow:0 0 0 3px #38d39f18}
+.player .name{font-size:15px;color:var(--muted);font-weight:650}.score{font-size:clamp(40px,6vw,58px);font-weight:800;letter-spacing:-2px;margin:5px 0}.turns{font-size:12px;color:var(--muted)}
+.tag{position:absolute;right:12px;top:12px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent)}
+.side h2{margin:0 0 14px;font-size:20px}.current{font-size:13px;color:var(--muted);margin-bottom:5px}.big-score{font-size:44px;font-weight:800;margin-bottom:12px}
+.score-entry{display:flex;gap:9px}.score-entry input{font-size:22px;font-weight:700;text-align:center;min-width:0}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.quick button{padding:9px 4px;font-size:13px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.keypad button{min-height:48px;font-size:20px;background:#2b3949;border:1px solid #405166}
+.keypad .key-muted{font-size:14px;color:var(--muted);background:#18222e}
+.score-entry input{font-size:26px;min-height:54px}
+.score-entry button{min-width:94px;font-size:16px}
+
+
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.status{min-height:24px;margin-top:12px;font-weight:650}.status.error{color:var(--red)}.status.good{color:var(--accent)}
+.history{margin-top:18px}.history h2{margin:0 0 12px;font-size:18px}.history-list{max-height:210px;overflow:auto}\n.session-wins{margin-top:20px;padding-top:16px;border-top:1px solid #344253}.session-wins h2{margin:0 0 5px;font-size:18px}.session-win-list{margin-top:10px}.session-win-row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;margin-top:6px;border-radius:9px;background:#141d27}.session-win-row strong{color:var(--gold)}.history-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #344253;font-size:13px}.history-row span:last-child{color:var(--muted);text-align:right}
+.rules{color:var(--muted);font-size:12px;line-height:1.55;margin-top:14px}
+.checkout{margin-top:16px;padding:13px;border-radius:12px;background:#131e29;border:1px solid #344253}
+.checkout-title{font-weight:750;margin-bottom:8px}.checkout-options{display:flex;flex-wrap:wrap;gap:8px}
+.checkout-option{padding:8px 11px;border-radius:9px;background:#263747;border:1px solid #466077;font-size:13px;color:#eaf4ff}
+.checkout-option strong{color:var(--gold)}
+.win-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#050a10df;overflow:hidden;padding:20px}
+.win-card{position:relative;z-index:2;text-align:center;background:#1b2936;border:1px solid #5b7185;border-radius:22px;padding:34px 42px;max-width:420px;width:100%;box-shadow:0 20px 90px #0009;animation:winPop .55s cubic-bezier(.2,1.5,.5,1)}
+.win-card h2{font-size:32px;margin:8px 0;color:var(--gold);letter-spacing:1px}.win-card p{font-size:20px;margin:8px 0 22px}
+.trophy{font-size:64px;animation:trophyBounce 1s ease-in-out infinite alternate}
+.win-card button{margin:5px}
+.confetti{position:absolute;inset:-20%;pointer-events:none;background-image:radial-gradient(circle,#f4c96b 2px,transparent 3px),radial-gradient(circle,#38d39f 2px,transparent 3px),radial-gradient(circle,#ff6678 2px,transparent 3px),radial-gradient(circle,#8ab8ff 2px,transparent 3px);background-size:83px 97px,111px 121px,137px 109px,157px 131px;animation:confettiFall 5s linear infinite}
+@keyframes winPop{from{transform:scale(.55) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes trophyBounce{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-12px) rotate(5deg)}}
+@keyframes confettiFall{from{transform:translateY(-4%)}to{transform:translateY(12%) rotate(8deg)}}
+
+@media(max-width:760px){body{padding:14px}.board{grid-template-columns:1fr}.card{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>🎯 Darts Scorer</h1><div class="sub">A simple 501 / 301 / 101 countdown scoreboard</div></div>
+    <button class="ghost" id="newGameTop">New game</button>
+  </div>
+
+  <section class="card" id="setup">
+    <h2 style="margin-top:0">Set up your game</h2>
+    <div class="setup">
+      <div><label for="startScore">Starting score</label><select id="startScore"><option>501</option><option>301</option><option>101</option></select></div>
+      <div><label for="playerCount">Number of players</label><select id="playerCount"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <div><label for="doubleOut">Checkout rule</label><select id="doubleOut"><option value="yes" selected>Double out</option><option value="no">Straight out</option></select></div>
+      <div><button class="primary" id="startGame">Start game</button></div>
+      <div class="player-names" id="nameFields"></div>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="board">
+      <section class="card side">
+        <div class="current" id="turnLabel">PLAYER 1 TO THROW</div>
+        <div class="big-score" id="remaining">501</div>
+        <label for="visitScore">Score for this visit (0–180)</label>
+        <div class="score-entry"><input id="visitScore" type="text" readonly placeholder="0" inputmode="none"><button class="primary" id="submitScore" aria-label="Confirm score">✓ Tick</button></div>
+        <div class="keypad" aria-label="Score keypad">
+          <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+          <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+          <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+          <button class="key-muted" data-key="clear">Clear</button><button data-key="0">0</button><button class="key-muted" data-key="back">⌫</button>
+        </div>
+        <div class="hint">Enter a visit using the number pad, or click up to three darts on the board below. Press ✓ Tick to submit the visit.</div>
+        <div class="actions"><button class="ghost" id="undo">↶ Undo last visit</button><button class="danger" id="reset">Reset game</button></div>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="checkout" id="checkout"><div class="checkout-title">Suggested finishes</div><div id="checkoutOptions" class="checkout-options">Enter a score to see checkout suggestions.</div></div>
+        <div class="rules" id="ruleText">Finish on exactly zero to win. Going below zero or leaving 1 is a bust.</div>
+      </section>
+      <section class="card history">
+        <h2>Match history</h2>
+        <div class="history-list" id="history"><div class="hint">Your visits will appear here.</div></div>
+        <div class="session-wins">
+          <h2>Session leaderboard</h2>
+          <div class="hint">Games won during this session</div>
+          <div id="sessionWins" class="session-win-list"><div class="hint">No games won yet.</div></div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <div id="winOverlay" class="win-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="confetti" aria-hidden="true"></div>
+    <div class="win-card">
+      <div class="trophy">🏆</div>
+      <h2 id="winTitle">GAME SHOT!</h2>
+      <p id="winMessage">Player wins!</p>
+      <button class="primary" id="winNewGame">New game</button>
+      <button class="ghost" id="winClose">View scoreboard</button>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let players=[], current=0, startingScore=501, doubleOut=true, history=[], finished=false, sessionWins={};
+function buildNameFields(){
+  const n=+$('playerCount').value; $('nameFields').innerHTML='';
+  for(let i=0;i<n;i++){
+    const wrap=document.createElement('div'); const label=document.createElement('label'); label.textContent=`Player ${i+1} name`;
+    const input=document.createElement('input'); input.id=`playerName${i+1}`; input.placeholder=`Player ${i+1}`; input.value=`Player ${i+1}`;
+    wrap.append(label,input); $('nameFields').append(wrap);
+  }
+}
+$('playerCount').addEventListener('change',buildNameFields); buildNameFields();
+function startGame(){
+  startingScore=+$('startScore').value; doubleOut=$('doubleOut').value==='yes';
+  players=Array.from({length:+$('playerCount').value},(_,i)=>{const name=$(`playerName${i+1}`).value.trim()||`Player ${i+1}`;if(!(name in sessionWins))sessionWins[name]=0;return {name,score:startingScore,visits:0};});
+  current=0;history=[];finished=false;
+  $('setup').classList.add('hidden');$('game').classList.remove('hidden');
+  $('ruleText').textContent='Finish on exactly zero to win. Going below zero or leaving 1 is a bust. Checkout suggestions are shown for the current remaining score.';
+  $('winOverlay').classList.add('hidden');
+  render();$('visitScore').focus();
+}
+function render(){
+  $('scoreboard').innerHTML='';
+  players.forEach((p,i)=>{
+    const el=document.createElement('div');el.className='player'+(i===current&&!finished?' active':'');
+    el.innerHTML=`${i===current&&!finished?'<span class="tag">Throwing</span>':''}<div class="name"></div><div class="score">${p.score}</div><div class="turns">${p.visits} visits</div>`;
+    el.querySelector('.name').textContent=p.name;$('scoreboard').append(el);
+  });
+  $('turnLabel').textContent=finished?'GAME OVER':`${players[current].name.toUpperCase()} TO THROW`;
+  $('remaining').textContent=finished?'🏆':players[current].score;
+  $('submitScore').disabled=finished;$('visitScore').disabled=finished;
+  $('undo').disabled=history.length===0;
+  $('history').innerHTML=history.length?history.slice().reverse().map(h=>`<div class="history-row"><span>${escapeHtml(h.playerName)}</span><span>${h.visit} scored · ${h.result}</span></div>`).join(''):'<div class="hint">Your visits will appear here.</div>';
+  renderCheckouts(finished ? 0 : players[current].score);
+  const winRows=Object.entries(sessionWins).sort((a,b)=>b[1]-a[1]);
+  $('sessionWins').innerHTML=winRows.length?winRows.map(([name,wins])=>`<div class="session-win-row"><span>${escapeHtml(name)}</span><strong>${wins} ${wins===1?'win':'wins'}</strong></div>`).join(''):'<div class="hint">No games won yet.</div>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function say(msg,type=''){ $('status').textContent=msg;$('status').className='status '+type; }
+function submit(){
+  if(finished)return;
+  const raw=$('visitScore').value;
+  if(raw.trim()===''){say('Enter a score for this visit.','error');return;}
+  const score=Number(raw), p=players[current];
+  if(!Number.isInteger(score)||score<0||score>180){say('Enter a whole number between 0 and 180.','error');return;}
+  const remaining=p.score-score;
+  const bust=remaining<0||(doubleOut&&remaining===1);
+  history.push({player:current,playerName:p.name,score:p.score,visits:p.visits,visit:score,result:bust?'Bust':remaining===0?'Won':'Scored'});
+  p.visits++;
+  if(bust){
+    say(`${p.name}: bust! Score returns to ${p.score}.`,'error');
+  } else if(remaining===0){
+    p.score=0;finished=true;sessionWins[p.name]=(sessionWins[p.name]||0)+1;say(`🎉 ${p.name} wins!`,'good');
+  } else {
+    p.score=remaining;say(`${p.name} scores ${score}. ${remaining} remaining.`,'good');current=(current+1)%players.length;
+  }
+  $('visitScore').value='';render();
+  if(finished) showWin(p.name);
+}
+function dartOptions(){
+  const opts=[];
+  for(let n=1;n<=20;n++){
+    opts.push({score:n,label:`${n}`});
+    opts.push({score:n*2,label:`D${n}`});
+    opts.push({score:n*3,label:`T${n}`});
+  }
+  opts.push({score:25,label:'25'});opts.push({score:50,label:'Bull'});
+  return opts;
+}
+function renderCheckouts(total){
+  const host=$('checkoutOptions');
+  if(total<2||total>170){host.textContent=total>170?'No standard checkout above 170.': 'No checkout suggestion.';return;}
+  const darts=dartOptions(), doubles=darts.filter(d=>d.label.startsWith('D')||d.label==='Bull');
+  const routes=[];
+  // Prefer fewer darts, then conventional high-scoring routes.
+  for(let count=1;count<=3;count++){
+    const visit=(chosen,sum)=>{
+      if(chosen.length===count){
+        const last=chosen[chosen.length-1];
+        if(sum===total&&(last.label.startsWith('D')||last.label==='Bull')) routes.push(chosen.slice());
+        return;
+      }
+      const remainingDarts=count-chosen.length;
+      const pool=remainingDarts===1?doubles:darts.filter(d=>d.label!=='Bull');
+      for(const d of pool){
+        if(sum+d.score<=total) visit([...chosen,d],sum+d.score);
+      }
+    };
+    visit([],0);
+    if(routes.length>=18)break;
+  }
+  // De-duplicate and put commonly useful options first.
+  const seen=new Set(), unique=[];
+  for(const r of routes){
+    const key=r.map(x=>x.label).join(' · ');
+    if(!seen.has(key)){seen.add(key);unique.push(key);}
+  }
+  const preferred = total===50?['Bull','10 · D20','18 · D16']: [];
+  const ordered=[...preferred.filter(x=>unique.includes(x)),...unique.filter(x=>!preferred.includes(x))].slice(0,6);
+  host.innerHTML=ordered.length?ordered.map(route=>`<span class="checkout-option"><strong>${escapeHtml(route)}</strong></span>`).join(''):'No checkout found.';
+}
+function showWin(name){
+  $('winMessage').textContent=`${name} wins the game!`;
+  $('winOverlay').classList.remove('hidden');
+}
+function undo(){
+  const h=history.pop();if(!h)return;
+  const p=players[h.player];if(h.result==='Won'){sessionWins[p.name]=Math.max(0,(sessionWins[p.name]||0)-1);}p.score=h.score;p.visits=h.visits;current=h.player;finished=false;
+  say('Last visit undone.','good');render();
+}
+function resetGame(){if(!players.length)return;if(confirm('Reset this game and clear all scores?')){players.forEach(p=>{p.score=startingScore;p.visits=0});current=0;history=[];finished=false;say('Game reset.');render();}}
+function showSetup(){ $('game').classList.add('hidden');$('setup').classList.remove('hidden'); }
+$('startGame').addEventListener('click',startGame);
+$('submitScore').addEventListener('click',submit);
+$('visitScore').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+$('undo').addEventListener('click',undo);$('reset').addEventListener('click',resetGame);
+$('winNewGame').addEventListener('click',()=>{$('winOverlay').classList.add('hidden');showSetup();});
+$('winClose').addEventListener('click',()=>$('winOverlay').classList.add('hidden'));
+$('newGameTop').addEventListener('click',()=>{if(players.length&&!finished&&!confirm('Leave this game and set up a new one?'))return;showSetup();});
+document.querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click',()=>{
+  if(finished)return;
+  const key=b.dataset.key, field=$('visitScore');
+  if(key==='clear'){field.value='';}
+  else if(key==='back'){field.value=field.value.slice(0,-1);}
+  else if(field.value.length<3){field.value=(field.value==='0'?'':field.value)+key;}
+  field.focus();
+}));
+</script>
+</body>
+</html>
